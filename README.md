@@ -1,3 +1,4 @@
+https://krirk0137.github.io/KrirkSpeedPromptPay/
 # PromptPay QR Generator
 
 > สร้าง QR Code สำหรับรับเงิน PromptPay จากเบอร์โทรหรือเลขบัตรประชาชน — รันใน browser ทั้งหมด ไม่มี backend ไม่มีการส่งข้อมูลออก
