@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptPay QR Generator</title>
+<meta name="description" content="สร้าง PromptPay QR Code จากเบอร์โทรหรือเลขบัตรประชาชน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --paper: #F5F0E6;
+    --ink: #1A1814;
+    --ink-soft: #4A453E;
+    --ink-muted: #8B857B;
+    --line: #D9D2C4;
+    --accent: #B23A2E;
+    --accent-dark: #8A2A20;
+    --gold: #C19A4B;
+    --surface: #FBF8F1;
+    --error: #B23A2E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 32px 20px;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(193,154,75,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 90%, rgba(178,58,46,0.05) 0%, transparent 50%);
+  }
+  .page {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .header::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--ink);
+    margin: 0 auto 24px;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(40px, 8vw, 56px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  h1 em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .subtitle {
+    font-size: 14px;
+    color: var(--ink-soft);
+    font-style: italic;
+    font-family: 'Fraunces', serif;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 32px;
+    position: relative;
+  }
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--ink);
+  }
+  .card::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .card::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .contacts.hidden { display: none; }
+  .contacts-label {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .contact-btn {
+    padding: 7px 12px;
+    background: transparent;
+    border: 1px solid var(--line);
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    line-height: 1;
+  }
+  .contact-btn:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .contact-btn .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .contact-btn:hover .tag {
+    color: var(--gold);
+  }
+  .contact-btn.selected {
+    background: var(--accent);
+    color: var(--paper);
+    border-color: var(--accent);
+  }
+  .contact-btn.selected .tag {
+    color: rgba(255,255,255,0.7);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 28px;
+    border: 1px solid var(--line);
+  }
+  .tab {
+    flex: 1;
+    padding: 14px 12px;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--line);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
+  }
+  .tab:last-child { border-right: 0; }
+  .tab.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .tab:hover:not(.active) {
+    background: rgba(0,0,0,0.03);
+    color: var(--ink);
+  }
+
+  .field { margin-bottom: 22px; }
+  label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  label .hint {
+    text-transform: none;
+    letter-spacing: 0;
+    font-style: italic;
+    font-family: 'Fraunces', serif;
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-left: 8px;
+  }
+  input {
+    width: 100%;
+    padding: 14px 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    color: var(--ink);
+    transition: border-color 0.2s;
+  }
+  input:focus {
+    outline: none;
+    border-bottom-color: var(--ink);
+  }
+  input::placeholder {
+    color: var(--ink-muted);
+    font-style: italic;
+  }
+  .error {
+    color: var(--error);
+    font-size: 12px;
+    margin-top: 6px;
+    min-height: 18px;
+    font-style: italic;
+    font-family: 'Fraunces', serif;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn:active { transform: translateY(1px); }
+
+  .qr-section {
+    margin-top: 32px;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: opacity 0.4s, max-height 0.4s;
+  }
+  .qr-section.show {
+    opacity: 1;
+    max-height: 1200px;
+  }
+  .receipt {
+    background: white;
+    padding: 28px 24px;
+    position: relative;
+    border: 1px solid var(--line);
+    /* perforated edges */
+    -webkit-mask:
+      radial-gradient(8px at 8px 50%, #0000 98%, #000) -8px 0/100% 16px repeat-y,
+      radial-gradient(8px at calc(100% - 8px) 50%, #0000 98%, #000) calc(100% + 8px) 0/100% 16px repeat-y,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: source-over;
+            mask-composite: add;
+  }
+  .receipt-header {
+    text-align: center;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+    margin-bottom: 20px;
+  }
+  .receipt-header .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+  .receipt-header .title {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 24px;
+    margin-top: 4px;
+    color: var(--ink);
+  }
+  .qr-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0;
+  }
+  #qrcode img, #qrcode canvas {
+    display: block;
+  }
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 13px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .info-row:last-child { border-bottom: 0; }
+  .info-row .key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .info-row .val {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .info-row .val.amount {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .btn-ghost {
+    padding: 14px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .btn-ghost.copied {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: white;
+  }
+
+  .footer-note {
+    margin-top: 28px;
+    padding: 16px 20px;
+    border-left: 2px solid var(--accent);
+    background: rgba(178,58,46,0.04);
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    line-height: 1.6;
+  }
+  .footer-note strong {
+    font-style: normal;
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .made-by {
+    text-align: center;
+    margin-top: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .made-by a {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ink-muted);
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 20px 16px; }
+    .card { padding: 24px 20px; }
+    input { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="eyebrow">Thailand · พร้อมเพย์</div>
+    <h1>PromptPay <em>QR</em></h1>
+    <p class="subtitle">สร้าง QR Code สำหรับรับเงิน — ไม่ต้องลงทะเบียน</p>
+  </header>
+
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-type="phone">เบอร์โทรศัพท์</button>
+      <button class="tab" data-type="id">บัตรประชาชน</button>
+    </div>
+
+    <div class="contacts" id="contacts">
+      <div class="contacts-label">รายชื่อ · Quick Select</div>
+    </div>
+
+    <div class="field">
+      <label id="idLabel">หมายเลข <span class="hint">10 หลัก</span></label>
+      <input type="tel" id="identifier" placeholder="08x xxx xxxx" inputmode="numeric" autocomplete="off">
+      <div class="error" id="idError"></div>
+    </div>
+
+    <div class="field">
+      <label>จำนวนเงิน <span class="hint">เว้นว่างได้</span></label>
+      <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+      <div class="error" id="amountError"></div>
+    </div>
+
+    <button class="btn" id="generateBtn">สร้าง QR Code</button>
+  </div>
+
+  <div class="qr-section" id="qrSection">
+    <div class="receipt">
+      <div class="receipt-header">
+        <div class="label">PromptPay Transfer</div>
+        <div class="title">สแกนเพื่อโอนเงิน</div>
+      </div>
+      <div class="qr-wrapper">
+        <div id="qrcode"></div>
+      </div>
+      <div id="receiptInfo"></div>
+    </div>
+    <div class="actions">
+      <button class="btn-ghost" id="downloadBtn">⬇ ดาวน์โหลด</button>
+      <button class="btn-ghost" id="copyBtn">⧉ คัดลอก Payload</button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <strong>หมายเหตุ:</strong> เบอร์/เลขบัตรที่ใช้ ต้องลงทะเบียน PromptPay กับธนาคารแล้ว ระบบนี้ทำงานในเครื่องของคุณทั้งหมด — ไม่มีการส่งข้อมูลออกนอกบราว์เซอร์
+  </div>
+
+  <div class="made-by">
+    Open Source · MIT License
+  </div>
+</div>
+
+<script>
+let currentType = 'phone';
+let currentPayload = '';
+
+const CONTACTS = [
+  { name: 'Peem',    tag: 'Spotify',     phone: '0838829874' },
+  { name: 'Krirk',   tag: 'Crunchyroll', phone: '0867790954' },
+  { name: 'Baitong', tag: 'YouTube',     phone: '0824603244' },
+  { name: 'Som',     tag: '',            phone: '0958980101' },
+  { name: 'Earn',    tag: '',            phone: '0931249425' },
+  { name: 'Doy',     tag: 'Xanzer',      phone: '0955674385' },
+  { name: 'Kanu',    tag: 'Netflix',     phone: '0654649647' },
+];
+
+function renderContacts() {
+  const container = document.getElementById('contacts');
+  CONTACTS.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'contact-btn';
+    btn.dataset.phone = c.phone;
+    btn.innerHTML = c.tag
+      ? `${c.name} <span class="tag">${c.tag}</span>`
+      : c.name;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.contact-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      if (currentType !== 'phone') {
+        document.querySelector('.tab[data-type="phone"]').click();
+      }
+      document.getElementById('identifier').value = c.phone;
+      document.getElementById('idError').textContent = '';
+      document.getElementById('amount').focus();
+    });
+    container.appendChild(btn);
+  });
+}
+renderContacts();
+
+function formatTLV(tag, value) {
+  const length = value.length.toString().padStart(2, '0');
+  return tag + length + value;
+}
+
+function crc16(data) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < data.length; i++) {
+    crc ^= data.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      crc &= 0xFFFF;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function generatePromptPayPayload(identifier, amount) {
+  const id = identifier.replace(/[^0-9]/g, '');
+  let merchantAccountInfo;
+
+  if (currentType === 'phone') {
+    if (id.length !== 10 || !id.startsWith('0')) {
+      throw new Error('เบอร์โทรต้องมี 10 หลัก ขึ้นต้นด้วย 0');
+    }
+    const phone = '0066' + id.substring(1);
+    merchantAccountInfo = formatTLV('01', phone);
+  } else {
+    if (id.length !== 13) {
+      throw new Error('เลขบัตรประชาชนต้องมี 13 หลัก');
+    }
+    merchantAccountInfo = formatTLV('02', id);
+  }
+
+  const aid = formatTLV('00', 'A000000677010111');
+  const merchantInfo = formatTLV('29', aid + merchantAccountInfo);
+  const payloadFormat = formatTLV('00', '01');
+  const hasAmount = amount && parseFloat(amount) > 0;
+  const pointOfInitiation = formatTLV('01', hasAmount ? '12' : '11');
+  const currency = formatTLV('53', '764');
+  const country = formatTLV('58', 'TH');
+
+  let payload = payloadFormat + pointOfInitiation + merchantInfo + currency;
+  if (hasAmount) {
+    payload += formatTLV('54', parseFloat(amount).toFixed(2));
+  }
+  payload += country + '6304';
+  payload += crc16(payload);
+
+  return payload;
+}
+
+function formatIdDisplay(id) {
+  const clean = id.replace(/[^0-9]/g, '');
+  if (currentType === 'phone' && clean.length === 10) {
+    return clean.slice(0,3) + '-' + clean.slice(3,6) + '-' + clean.slice(6);
+  }
+  if (currentType === 'id' && clean.length === 13) {
+    return clean[0] + '-' + clean.slice(1,5) + '-' + clean.slice(5,10) + '-' + clean.slice(10,12) + '-' + clean[12];
+  }
+  return clean;
+}
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentType = tab.dataset.type;
+    document.getElementById('contacts').classList.toggle('hidden', currentType !== 'phone');
+    const input = document.getElementById('identifier');
+    const label = document.getElementById('idLabel');
+    if (currentType === 'phone') {
+      label.innerHTML = 'หมายเลข <span class="hint">10 หลัก</span>';
+      input.placeholder = '08x xxx xxxx';
+      input.maxLength = 13;
+    } else {
+      label.innerHTML = 'เลขบัตรประชาชน <span class="hint">13 หลัก</span>';
+      input.placeholder = 'x xxxx xxxxx xx x';
+      input.maxLength = 17;
+    }
+    input.value = '';
+    document.getElementById('idError').textContent = '';
+    document.getElementById('qrSection').classList.remove('show');
+  });
+});
+
+document.getElementById('generateBtn').addEventListener('click', () => {
+  const idInput = document.getElementById('identifier').value.trim();
+  const amountInput = document.getElementById('amount').value.trim();
+  const idError = document.getElementById('idError');
+  idError.textContent = '';
+
+  if (!idInput) {
+    idError.textContent = 'กรุณากรอก' + (currentType === 'phone' ? 'เบอร์โทร' : 'เลขบัตรประชาชน');
+    return;
+  }
+
+  try {
+    const payload = generatePromptPayPayload(idInput, amountInput);
+    currentPayload = payload;
+
+    const qrDiv = document.getElementById('qrcode');
+    qrDiv.innerHTML = '';
+    new QRCode(qrDiv, {
+      text: payload,
+      width: 220,
+      height: 220,
+      correctLevel: QRCode.CorrectLevel.M,
+      colorDark: '#1A1814',
+      colorLight: '#FFFFFF'
+    });
+
+    const idDisplay = formatIdDisplay(idInput);
+    const amountDisplay = amountInput && parseFloat(amountInput) > 0
+      ? '฿ ' + parseFloat(amountInput).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : 'ระบุปลายทาง';
+
+    document.getElementById('receiptInfo').innerHTML = `
+      <div class="info-row">
+        <span class="key">${currentType === 'phone' ? 'Phone' : 'Citizen ID'}</span>
+        <span class="val">${idDisplay}</span>
+      </div>
+      <div class="info-row">
+        <span class="key">Amount</span>
+        <span class="val amount">${amountDisplay}</span>
+      </div>
+    `;
+
+    document.getElementById('qrSection').classList.add('show');
+    setTimeout(() => {
+      document.getElementById('qrSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  } catch (e) {
+    idError.textContent = e.message;
+  }
+});
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const img = document.querySelector('#qrcode img');
+  const canvas = document.querySelector('#qrcode canvas');
+  const src = img ? img.src : (canvas ? canvas.toDataURL() : '');
+  if (!src) return;
+  const link = document.createElement('a');
+  link.download = 'promptpay-qr.png';
+  link.href = src;
+  link.click();
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(currentPayload);
+    const btn = document.getElementById('copyBtn');
+    const original = btn.textContent;
+    btn.textContent = '✓ คัดลอกแล้ว';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.classList.remove('copied');
+    }, 1500);
+  } catch(e) {
+    alert('ไม่สามารถคัดลอกได้');
+  }
+});
+
+// Enter to submit
+['identifier', 'amount'].forEach(id => {
+  document.getElementById(id).addEventListener('keypress', e => {
+    if (e.key === 'Enter') document.getElementById('generateBtn').click();
+  });
+});
+</script>
+</body>
+</html>
