@@ -140,8 +140,21 @@
     text-transform: uppercase;
     color: var(--ink-muted);
   }
+  .contact-btn .amt {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--accent);
+    margin-left: 2px;
+    padding-left: 6px;
+    border-left: 1px solid var(--line);
+  }
   .contact-btn:hover .tag {
     color: var(--gold);
+  }
+  .contact-btn:hover .amt {
+    color: var(--gold);
+    border-left-color: rgba(255,255,255,0.2);
   }
   .contact-btn.selected {
     background: var(--accent);
@@ -150,6 +163,10 @@
   }
   .contact-btn.selected .tag {
     color: rgba(255,255,255,0.7);
+  }
+  .contact-btn.selected .amt {
+    color: white;
+    border-left-color: rgba(255,255,255,0.3);
   }
 
   .tabs {
@@ -456,13 +473,13 @@ let currentType = 'phone';
 let currentPayload = '';
 
 const CONTACTS = [
-  { name: 'Peem',    tag: 'Spotify',     phone: '0838829874' },
+  { name: 'Peem',    tag: 'Spotify',     phone: '0838829874', amount: 42 },
   { name: 'Krirk',   tag: 'Crunchyroll', phone: '0867790954' },
-  { name: 'Baitong', tag: 'YouTube',     phone: '0824603244' },
+  { name: 'Baitong', tag: 'YouTube',     phone: '0824603244', amount: 60 },
   { name: 'Som',     tag: '',            phone: '0958980101' },
   { name: 'Earn',    tag: '',            phone: '0931249425' },
   { name: 'Doy',     tag: 'Xanzer',      phone: '0955674385' },
-  { name: 'Kanu',    tag: 'Netflix',     phone: '0654649647' },
+  { name: 'Kanu',    tag: 'Netflix',     phone: '0654649647', amount: 90 },
 ];
 
 function renderContacts() {
@@ -471,9 +488,9 @@ function renderContacts() {
     const btn = document.createElement('button');
     btn.className = 'contact-btn';
     btn.dataset.phone = c.phone;
-    btn.innerHTML = c.tag
-      ? `${c.name} <span class="tag">${c.tag}</span>`
-      : c.name;
+    const tagHtml = c.tag ? `<span class="tag">${c.tag}</span>` : '';
+    const amountHtml = c.amount ? `<span class="amt">฿${c.amount}</span>` : '';
+    btn.innerHTML = `${c.name}${tagHtml}${amountHtml}`;
     btn.addEventListener('click', () => {
       document.querySelectorAll('.contact-btn').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
@@ -481,8 +498,13 @@ function renderContacts() {
         document.querySelector('.tab[data-type="phone"]').click();
       }
       document.getElementById('identifier').value = c.phone;
+      document.getElementById('amount').value = c.amount ? c.amount : '';
       document.getElementById('idError').textContent = '';
-      document.getElementById('amount').focus();
+      if (c.amount) {
+        document.getElementById('generateBtn').click();
+      } else {
+        document.getElementById('amount').focus();
+      }
     });
     container.appendChild(btn);
   });
